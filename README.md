@@ -54,4 +54,13 @@ service cloud.firestore {
 }
 ```
 
+## iOS / Android home-screen app (PWA)
+
+- Installable PWA: `manifest.webmanifest` + `sw.js` (network-first, offline
+  shell fallback) + `icons/` (192/512/maskable + 180px apple-touch-icon).
+- iPhone: open the live site in Safari -> Share -> **Add to Home Screen**.
+  iOS Safari visitors who haven't installed it see a dismissible hint.
+- The export script regenerates the manifest/service worker and re-injects
+  the install tags + hint on every export.
+
 Heavyweight. Cut loose*
