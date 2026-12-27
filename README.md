@@ -28,15 +28,12 @@ Premium heavyweight clothing storefront, hosted on GitHub Pages.
 - Firebase project: `er-da641` (Spark/free). The web config in the page is
   public by design; access is controlled by the security rules below.
 
-### One-time setup: publish the Firestore rules
+### Firestore rules (published)
 
-Firebase console -> project `er-da641` -> Firestore Database -> Rules ->
-paste -> Publish. (Also in `firestore.rules` in this repo, and copyable
-from the Admin panel.) Until these are published, Firestore's default
-production rules deny reads/writes: Google sign-in still works, but the
-catalog, wishlist/bag sync, product edits, and checkout orders are
-refused. The current rules add the `orders` collection (anyone can
-create a pending_payment order; only the owner can list/update).
+These rules are already published in the Firebase console (project
+`er-da641`) and kept here in `firestore.rules` for reference. They add
+the `orders` collection (anyone can create a pending_payment order;
+only the owner can list/update).
 
 ```text
 rules_version = '2';
