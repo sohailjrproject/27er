@@ -27,7 +27,7 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
-  // Never cache Firebase/Printify/API traffic: auth and checkout stay live.
+  // Never cache Firebase/API traffic: auth and checkout stay live.
   if (url.origin !== self.location.origin) return;
   if (url.pathname.endsWith("/app-version.json")) return;
   event.respondWith(

@@ -6,8 +6,10 @@ Premium heavyweight clothing storefront, hosted on GitHub Pages.
 - `index.html` is a faithful single-file export of the 27ER Muse site: the
   same built interface, Liquid Glass styling, product photos, logo, catalog,
   prices, search, quick view, and bag.
-- Checkout redirects to the Printify Pop-Up Store at
-  https://27er.printify.me/ where payment, printing, and shipping happen.
+- Checkout is in-site: name/email/address form in the bag saves an order
+  to Firestore `orders` as `pending_payment` with a confirmation + order
+  id. Payment is not connected yet (needs Stripe) — nothing is charged
+  and the copy says so. No external store redirect anywhere.
 - GitHub Pages has no server, so drop-list signup cannot collect emails on
   this public copy yet; the form says so instead of pretending to save them.
 
@@ -17,11 +19,12 @@ Premium heavyweight clothing storefront, hosted on GitHub Pages.
   the bag save to Firestore `users/{uid}` and follow the customer across
   devices. Signed-out visitors keep a wishlist/bag on their own device.
 - **Admin:** signing in as buss27er@gmail.com unlocks the Admin panel
-  (account drawer or menu): add / edit / delete products — name, price,
-  colors, sizes, section, built-in photo or image URL. Products live in
-  Firestore `products`; the site loads them live and falls back to the
-  built-in Drop 001 catalog until the admin seeds Firestore (one tap in the
-  Admin panel; the first save seeds automatically too).
+  (account drawer or menu): Products tab (add / edit / delete — name,
+  price, colors, sizes, section, real https photo URL) and Orders tab
+  (every checkout order + status updates). Products live ONLY in
+  Firestore `products` — there is no built-in/placeholder catalog, so
+  the shop shows "Drop coming soon" until the first real product is
+  added and a deleted product stays deleted.
 - Firebase project: `er-da641` (Spark/free). The web config in the page is
   public by design; access is controlled by the security rules below.
 
@@ -30,25 +33,48 @@ Premium heavyweight clothing storefront, hosted on GitHub Pages.
 Firebase console -> project `er-da641` -> Firestore Database -> Rules ->
 paste -> Publish. (Also in `firestore.rules` in this repo, and copyable
 from the Admin panel.) Until these are published, Firestore's default
-production rules deny reads/writes: Google sign-in still works and the
-site sells from its built-in catalog, but wishlist/bag sync and product
-edits are refused.
+production rules deny reads/writes: Google sign-in still works, but the
+catalog, wishlist/bag sync, product edits, and checkout orders are
+refused. The current rules add the `orders` collection (anyone can
+create a pending_payment order; only the owner can list/update).
 
 ```text
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'buss27er@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
     // Anyone can browse the catalog; only the owner can change it.
     match /products/{productId} {
       allow read: if true;
-      allow write: if request.auth != null
-        && request.auth.token.email == 'buss27er@gmail.com'
-        && request.auth.token.email_verified == true;
+      allow write: if isAdmin();
     }
     // Each customer can only read/write their own wishlist + saved bag.
     match /users/{uid} {
       allow read, write: if request.auth != null
         && request.auth.uid == uid;
+    }
+    // Checkout orders. Anyone (guest or signed in) can place one, but it
+    // must start as pending_payment and carry the signed-in uid (or null
+    // for guests). Only the owner can list/update orders; a signed-in
+    // customer can read their own.
+    match /orders/{orderId} {
+      allow create: if request.resource.data.status == 'pending_payment'
+        && request.resource.data.total is number
+        && request.resource.data.total >= 0
+        && request.resource.data.items is list
+        && request.resource.data.items.size() > 0
+        && request.resource.data.customer is map
+        && (
+          (request.auth == null && request.resource.data.uid == null)
+          || (request.auth != null && request.resource.data.uid == request.auth.uid)
+        );
+      allow read: if isAdmin()
+        || (request.auth != null && resource.data.uid == request.auth.uid);
+      allow update, delete: if isAdmin();
     }
   }
 }
