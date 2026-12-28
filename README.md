@@ -12,6 +12,14 @@ Premium heavyweight clothing storefront, hosted on GitHub Pages.
   and the copy says so. No external store redirect anywhere.
 - GitHub Pages has no server, so drop-list signup cannot collect emails on
   this public copy yet; the form says so instead of pretending to save them.
+- **Find My Size:** in every product quick view — height, weight, body
+  shape and fit preference show how every size sits (tight → oversized,
+  with length notes), one tap selects a size, and the profile is
+  remembered on the device (`27er-size-profile`) and in the signed-in
+  customer's Firestore profile (`users/{uid}.sizeProfile`), so the next
+  product opens with their best size already picked. It is an estimate
+  from height/weight and the UI says so; "Forget my measurements" clears
+  it everywhere.
 
 ## Accounts + admin (Firebase)
 
